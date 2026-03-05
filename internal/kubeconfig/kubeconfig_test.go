@@ -71,9 +71,13 @@ func TestContextNames(t *testing.T) {
 func TestListFiles(t *testing.T) {
 	dir := t.TempDir()
 	for _, name := range []string{"a.yaml", "b.yml", "c.json", "d", ".hidden", "e.txt"} {
-		os.WriteFile(filepath.Join(dir, name), []byte(""), 0o600)
+		if err := os.WriteFile(filepath.Join(dir, name), []byte(""), 0o600); err != nil {
+			t.Fatalf("writing test file %s: %v", name, err)
+		}
 	}
-	os.Mkdir(filepath.Join(dir, "subdir"), 0o755)
+	if err := os.Mkdir(filepath.Join(dir, "subdir"), 0o755); err != nil {
+		t.Fatalf("creating subdir: %v", err)
+	}
 
 	files, err := ListFiles(dir)
 	if err != nil {
@@ -107,7 +111,9 @@ func TestWriteAndLoad(t *testing.T) {
 func TestBackup(t *testing.T) {
 	dir := t.TempDir()
 	path := filepath.Join(dir, "config")
-	os.WriteFile(path, []byte("original"), 0o600)
+	if err := os.WriteFile(path, []byte("original"), 0o600); err != nil {
+		t.Fatalf("writing test file: %v", err)
+	}
 
 	if err := Backup(path); err != nil {
 		t.Fatalf("backup failed: %v", err)
@@ -129,13 +135,17 @@ func TestLoadAndMerge(t *testing.T) {
 	cfgA.Clusters["cluster-a"] = &api.Cluster{Server: "https://a.example.com"}
 	cfgA.AuthInfos["user-a"] = &api.AuthInfo{Token: "token-a"}
 	cfgA.Contexts["ctx-a"] = &api.Context{Cluster: "cluster-a", AuthInfo: "user-a"}
-	Write(cfgA, filepath.Join(dir, "a.yaml"))
+	if err := Write(cfgA, filepath.Join(dir, "a.yaml")); err != nil {
+		t.Fatalf("writing config a: %v", err)
+	}
 
 	cfgB := api.NewConfig()
 	cfgB.Clusters["cluster-b"] = &api.Cluster{Server: "https://b.example.com"}
 	cfgB.AuthInfos["user-b"] = &api.AuthInfo{Token: "token-b"}
 	cfgB.Contexts["ctx-b"] = &api.Context{Cluster: "cluster-b", AuthInfo: "user-b"}
-	Write(cfgB, filepath.Join(dir, "b.yaml"))
+	if err := Write(cfgB, filepath.Join(dir, "b.yaml")); err != nil {
+		t.Fatalf("writing config b: %v", err)
+	}
 
 	files, _ := ListFiles(dir)
 	merged, err := LoadAndMerge(files)
